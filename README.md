@@ -1,37 +1,71 @@
-# UTEQ Noticias
+UTEQ Noticias — Aplicación Android
+Aplicación móvil nativa desarrollada en Kotlin para consultar noticias institucionales, videos de resúmenes semanales y revistas mensuales de la Universidad Técnica Estatal de Quevedo (UTEQ). Utiliza el SDK de Supabase para Kotlin, listas personalizadas e imágenes cargadas mediante Glide.
+Capturas de referencia de las interfaces
+Las siguientes imágenes muestran los diseños de referencia de las tres secciones.
+Noticias institucionales	Resúmenes semanales	Revistas mensuales
+<img src="docs/capturas/noticias.webp" width="260" alt="Pantalla de noticias institucionales">	<img src="docs/capturas/videos.webp" width="260" alt="Pantalla de videos de YouTube">	<img src="docs/capturas/revistas.webp" width="260" alt="Pantalla de revistas mensuales">
 
-Aplicación Android en Kotlin para consultar noticias institucionales, videos de YouTube y revistas mensuales de la Universidad Técnica Estatal de Quevedo. Al iniciar se abre Noticias. La barra inferior permite cambiar de sección.
 
-## Abrir y compilar
+Funcionalidades
+- Noticias: últimas diez publicaciones, con categoría, título, imagen, fecha y enlace al artículo.
+- Videos: últimos diez resúmenes semanales, con título, portada, fecha y enlace a YouTube.
+- Revistas: últimas diez ediciones mensuales, con portada, año, mes y enlace al PDF.
+- Navegación mediante barra inferior; Noticias es la pantalla inicial.
+- Apertura de enlaces externos mediante Intent.ACTION_VIEW.
+- Mensajes de error, listas vacías y opción de reintentar la carga.
+Tecnologías y requisitos
+Componente	Versión o tecnología
+Lenguaje	Kotlin 2.3.20
+Android mínimo	Android 8.0 (API 26)
+Android SDK Platform	36
+Build-Tools	36.0.0
+JDK para Gradle	21
+Bytecode JVM	17
+Gradle Wrapper	8.13
+Android Gradle Plugin	8.13.2
+Base de datos y API	Supabase / PostgREST
+Interfaces	XML, ListView, BaseAdapter y ViewHolder
+Imágenes	Glide
+Consultas asíncronas	Corrutinas de Kotlin
 
-1. Abre en Android Studio la carpeta que contiene `settings.gradle.kts`.
-2. Selecciona JDK 21 para Gradle. Instala Android SDK Platform 36 y Build-Tools 36.0.0. La app requiere Android 8.0 (API 26) o superior.
-3. Conserva el `local.properties` del proyecto configurado. En otra instalación, añade `SUPABASE_URL` y `SUPABASE_KEY` al archivo local con la URL del proyecto y su clave pública Publishable o anon. Usa `local.properties.example` como referencia. El archivo local está excluido en `.gitignore`.
-4. Sincroniza Gradle y ejecuta `app` en un dispositivo con Internet. Para generar el APK de depuración desde PowerShell, ejecuta `.\gradlew.bat :app:assembleDebug`. En macOS o Linux usa `./gradlew :app:assembleDebug`. El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
-Gradle Wrapper 8.13, AGP 8.13.2, Kotlin 2.3.20 y las dependencias de Supabase del proyecto se mantienen. Gradle puede ejecutarse con JDK 21 y la aplicación conserva el objetivo de bytecode JVM 17.
+Instalación y configuración
+1. Abrir el proyecto
+Abre en Android Studio la carpeta que contiene settings.gradle.kts. Selecciona JDK 21 para Gradle e instala Android SDK Platform 36 y Build-Tools 36.0.0.
+2. Preparar Supabase
+Para una instancia vacía, ejecuta en el SQL Editor de Supabase los siguientes archivos, en orden:
+1. [01_schema.sql](supabase/01_schema.sql): estructura de las tablas.
+2. [02_security.sql](supabase/02_security.sql): permisos y políticas de seguridad.
+Mantén habilitada la Data API para el esquema public y carga publicaciones reales en las tres tablas. Si la instancia existente ya tiene el esquema y las políticas configurados, conserva su configuración.
+3. Configurar la conexión
+Conserva el archivo local.properties de tu instalación. Añade los valores reales de tu proyecto de Supabase, siguiendo local.properties.example:
+SUPABASE_URL=https://TU_PROYECTO.supabase.co
+SUPABASE_KEY=TU_CLAVE_PUBLICA
+Utiliza únicamente una clave pública Publishable o anon. No uses claves secretas ni service_role. El archivo local está excluido mediante .gitignore. La clave pública se incluye en el APK; la protección de los datos depende de los permisos y políticas RLS de Supabase. El código Gradle rechaza las claves de servidor.
+4. Compilar y ejecutar
+Sincroniza Gradle y ejecuta el módulo app en un dispositivo o emulador con conexión a Internet.
 
-## Preparar Supabase
+Para generar el APK de depuración desde Windows PowerShell:
+.\gradlew.bat :app:assembleDebug
+En macOS o Linux:
+./gradlew :app:assembleDebug
+Ruta del APK generado:
+app/build/outputs/apk/debug/app-debug.apk
+Implementación y acceso a datos
+Las tres secciones consultan hasta diez registros reales mediante el SDK de Supabase para Kotlin y PublicacionesRepository. PostgREST ordena las noticias y los videos por fecha descendente, y las revistas por año y mes descendentes. El ID descendente resuelve los empates. Las consultas se realizan mediante corrutinas fuera del hilo principal.
 
-La app se conecta a una instancia existente o a una nueva. Para una instancia vacía, ejecuta [01_schema.sql](supabase/01_schema.sql) y después [02_security.sql](supabase/02_security.sql) en el editor SQL de Supabase. Mantén habilitada la Data API con el esquema `public` y carga publicaciones reales en las tres tablas. En una instancia existente con el esquema y las políticas ya instalados, conserva su configuración.
+Cada sección utiliza un ListView con filas XML y adaptadores independientes basados en BaseAdapter y ViewHolder. Glide carga las imágenes y muestra un recurso local cuando la carga falla. Los artículos y PDF se abren en el navegador; los videos se abren desde su portada o enlace mediante un Intent.
 
-Usa la URL base HTTPS y una clave pública Publishable o anon. Android incluye esa clave pública en el APK, por lo que la lectura y la protección ante escrituras dependen de los permisos y políticas RLS de Supabase. El código Gradle rechaza las claves de servidor. Configura los valores reales únicamente en tu archivo local.
+La cabecera utiliza el logotipo publicado por la UTEQ.
+Verificación manual
+- Abrir las tres secciones y desplazar cada lista.
+- Filtrar Logcat con tag:UTEQSupabase para comprobar el número de registros recuperados.
+- Abrir un artículo, un video desde su portada y enlace, y una revista PDF.
+- Volver con Atrás y comprobar la navegación.
+- Desconectar Internet, cambiar de sección y verificar el mensaje de error.
+- Restablecer Internet y pulsar Reintentar.
+- Comprobar el mensaje de lista vacía cuando una consulta no devuelve filas visibles para la clave pública.
+Validación de la entrega
+Según las pruebas reportadas del proyecto, las tres secciones presentaron un ListView y recibieron diez registros de Supabase cada una. Se revisaron las portadas, la apertura de publicaciones externas y el mensaje sin Internet. Al restablecer la conexión, Reintentar volvió a cargar Noticias.
 
-## Pantallas y datos
-
-Cada sección muestra hasta diez registros reales mediante el SDK de Supabase para Kotlin y `PublicacionesRepository`. PostgREST ordena noticias y videos por fecha descendente y revistas por año y mes descendentes. El ID descendente resuelve empates. Las consultas se ejecutan en corrutinas fuera del hilo principal.
-
-Los tres diseños XML usan filas de `ListView` con adaptadores independientes basados en `BaseAdapter` y `ViewHolder`. Glide carga las portadas y muestra un recurso local si falla. Las noticias y los PDF se abren en el navegador. Los videos se abren desde su portada o enlace con `Intent.ACTION_VIEW`. La cabecera usa el [logotipo publicado por la UTEQ](https://www.uteq.edu.ec/assets/img/logo-grd_.webp).
-
-## Verificación manual
-
-- Abre cada opción de la barra inferior y desplaza su lista. En Logcat, filtra por `tag:UTEQSupabase` para comprobar el número de registros recuperados por sección.
-- Comprueba la apertura del artículo, del video desde la portada y el enlace, y del PDF. Vuelve con Atrás para revisar la lista.
-- Desconecta Internet, cambia de sección y comprueba el mensaje. Restablece Internet y pulsa **Reintentar**.
-- Si una consulta devuelve cero filas visibles para la clave pública, la app muestra un mensaje de lista vacía.
-
-## Validación de la entrega
-
-En el emulador se comprobó que las tres secciones presentan un ListView y reciben diez registros de Supabase cada una. Se revisaron las portadas, la apertura de publicaciones externas y el mensaje sin Internet. Al restablecer la conexión, Reintentar volvió a cargar Noticias.
-
-El APK de prueba se empaquetó con Gradle y JDK 21. El sandbox devolvió un error de acceso al cerrar archivos usados por Javac. Gradle reutilizó la clase BuildConfig generada para completar el empaquetado. Para actualizar la instalación del emulador se utilizó su firma de depuración habitual.
+El APK de prueba se empaquetó con Gradle y JDK 21. Durante el proceso se reportó un error de acceso al cerrar archivos utilizados por Javac; Gradle reutilizó la clase BuildConfig generada para completar el empaquetado. Para actualizar la instalación del emulador se utilizó la firma de depuración habitual. Se recomienda comprobar también una compilación limpia antes de la entrega final.
